@@ -65,3 +65,7 @@ Arquivos gerados em `outputs/`:
   a ser superestimado (não há correção de viés).
 - O V trata as categorias como nominais: a ordem do grau de instrução é ignorada.
 - Correlação e associação não indicam causa.
+
+## Licença
+
+Código sob a [licença MIT](LICENSE). Dados, enunciados e outros materiais de terceiros seguem os termos de origem.
