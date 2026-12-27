@@ -34,7 +34,10 @@ check_columns <- function(data, expected) {
 
 base <- readxl::read_excel(file.path("data", "raw", "descriptive_statistics_tables.xlsx"), sheet = "Tabela 1.1")
 names(base) <- normalize_names(names(base))
-check_columns(base, c("salario", "n_de_filhos", "idade"))
+check_columns(base, c(
+  "estado_civil", "grau_de_instrucao", "regiao_de_procedencia",
+  "salario", "n_de_filhos", "idade"
+))
 
 numeric_base <- data.frame(
   salario = base$salario,
@@ -51,4 +54,26 @@ png(file.path("outputs", "numeric_corrplot.png"), width = 1200, height = 800)
 corrplot::corrplot(correlation_matrix, method = "number", diag = FALSE)
 dev.off()
 
-cat("Correlacao aplicada apenas nas variaveis numericas. Saidas em outputs/.\n")
+# V de Cramer (0 = sem associacao, 1 = associacao total), sem correcao de vies.
+cramers_v <- function(x, y) {
+  counts <- table(x, y)
+  # O aviso de esperados baixos e suprimido porque min_expected vai para o CSV.
+  test <- suppressWarnings(chisq.test(counts, correct = FALSE))
+  data.frame(
+    n = sum(counts),
+    cramers_v = sqrt(unname(test$statistic) / (sum(counts) * (min(dim(counts)) - 1))),
+    p_value = test$p.value,
+    min_expected = min(test$expected)
+  )
+}
+
+qualitative_pairs <- combn(c("estado_civil", "grau_de_instrucao", "regiao_de_procedencia"), 2, simplify = FALSE)
+association <- do.call(rbind, lapply(qualitative_pairs, function(pair) {
+  cbind(
+    data.frame(variable_1 = pair[1], variable_2 = pair[2]),
+    cramers_v(base[[pair[1]]], base[[pair[2]]])
+  )
+}))
+write.csv(association, file.path("outputs", "qualitative_cramers_v.csv"), row.names = FALSE)
+
+cat("Correlacao (numericas) e V de Cramer (qualitativas) calculados. Saidas em outputs/.\n")
